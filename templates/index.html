@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div
+    class="relative w-full h-[80vh] flex flex-col justify-center items-center overflow-hidden bg-gradient-to-br from-slate-100 to-blue-50">
+
+    <!-- Abstract Background Shapes -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
+        <div
+            class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob">
+        </div>
+        <div
+            class="absolute top-[-10%] right-[-10%] w-96 h-96 bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000">
+        </div>
+        <div
+            class="absolute -bottom-8 left-20 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000">
+        </div>
+    </div>
+
+    <div class="relative z-10 text-center px-4 w-full max-w-4xl">
+        <h1 class="text-5xl md:text-6xl font-bold text-medical-navy mb-6 tracking-tight">
+            Quality Medicine, <br>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-medical-blue to-medical-green">Without the
+                Markup.</span>
+        </h1>
+        <p class="text-xl text-slate-500 mb-10 max-w-2xl mx-auto">
+            Instantly compare brand-name drugs with FDA-approved generic alternatives using our pharmacist-verified
+            engine.
+        </p>
+
+        <!-- Search Component -->
+        <div class="glass-panel p-2 rounded-2xl shadow-2xl max-w-2xl mx-auto relative">
+            <form action="/search" method="GET" class="flex items-center">
+                <div class="pl-4 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xl"></i>
+                </div>
+                <input type="text" id="searchInput" name="query"
+                    class="w-full bg-transparent border-none focus:ring-0 text-lg px-4 py-4 text-slate-700 placeholder-slate-400"
+                    placeholder="Search medicine (e.g., Lipitor, Dolo 650)..." autocomplete="off" required>
+                <!-- Upload Icon -->
+                <button type="button" class="p-3 text-slate-400 hover:text-medical-blue transition tooltip"
+                    title="Upload Prescription">
+                    <i class="fa-solid fa-camera text-xl"></i>
+                </button>
+                <button type="submit"
+                    class="bg-medical-navy text-white px-8 py-3 rounded-xl font-semibold hover:bg-slate-800 transition ml-2">
+                    Search
+                </button>
+            </form>
+
+            <!-- Live Search Suggestions -->
+            <div id="suggestionsBox"
+                class="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-xl overflow-hidden hidden z-50 text-left border border-slate-100">
+                <!-- Items injected by JS -->
+            </div>
+        </div>
+
+        {% if error %}
+        <div class="mt-6 bg-red-50 text-red-600 px-4 py-3 rounded-lg inline-block border border-red-100">
+            <i class="fa-solid fa-circle-exclamation mr-2"></i> {{ error }}
+        </div>
+        {% endif %}
+
+        <div class="mt-8 flex justify-center gap-4 text-sm text-slate-500">
+            <span><i class="fa-solid fa-check-circle text-medical-green mr-1"></i> Pharmacist Verified</span>
+            <span><i class="fa-solid fa-check-circle text-medical-green mr-1"></i> FDA Approved Data</span>
+            <span><i class="fa-solid fa-check-circle text-medical-green mr-1"></i> 10M+ Comparisons</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const input = document.getElementById('searchInput');
+    const box = document.getElementById('suggestionsBox');
+
+    input.addEventListener('input', async (e) => {
+        const val = e.target.value;
+        if (val.length < 2) {
+            box.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const res = await fetch(`/suggest?q=${val}`);
+            const data = await res.json();
+
+            if (data.length > 0) {
+                box.innerHTML = data.map(item => `
+                    <div class="px-6 py-3 hover:bg-slate-50 cursor-pointer border-b border-slate-50 last:border-0 transition" 
+                         onclick="selectSuggestion('${item}')">
+                        <i class="fa-solid fa-pills text-slate-300 mr-3"></i>
+                        <span class="font-medium text-slate-700">${item}</span>
+                    </div>
+                `).join('');
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    });
+
+    function selectSuggestion(val) {
+        input.value = val;
+        box.classList.add('hidden');
+        document.querySelector('form').submit(); // Auto-submit
+    }
+
+    // Close when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !box.contains(e.target)) {
+            box.classList.add('hidden');
+        }
+    });
+</script>
+{% endblock %}
